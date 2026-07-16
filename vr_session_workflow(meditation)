@@ -1,0 +1,65 @@
+# VR Session Workflow: Meditation Application
+
+This document illustrates the lifecycle of a typical VR meditation session, from application launch through the immersive experience to session conclusion.
+
+---
+
+## 🔄 Interaction Workflow
+
+The meditation session is designed as a scheduled immersive experience, ensuring the user is comfortably transitioned into the virtual environment.
+
+```mermaid
+sequenceDiagram
+    participant U as User (VR Headset)
+    participant E as Unity Engine / XR Loader
+    participant F as FadeManager (FadeInOut.cs)
+    participant S as Scene (Forest Environment)
+    participant A as Audio System
+
+    U->>E: Launch Application
+    E->>E: Initialize OpenXR / Oculus Plugins
+    E->>F: Start()
+    Note right of F: Screen Faded Out (StartFadedOut = true)
+    E->>S: Load Scene Assets (Models, Shaders)
+    E->>A: Play Ambience (audiopapkin-forest-ambience)
+
+    loop Session Timing
+        F->>F: Update _elapsedTime
+        alt Is FadeIn at Seconds?
+            F->>U: CrossFadeAlpha (To Transparent)
+            Note right of U: User sees Environment
+        else Is FadeOut at Seconds?
+            F->>U: CrossFadeAlpha (To Opaque)
+            Note right of U: User sees Black (Transition)
+        end
+    end
+
+    S->>A: Trigger Spatial Audio (Waterfall.cs)
+    U->>E: Movement / Rotation Input
+    E->>U: Update Viewport (XR Rig)
+
+    opt End of Session
+        F->>U: Final Fade Out
+        U->>E: Exit Application
+    end
+```
+
+---
+
+## ⏱️ Step-by-Step Breakdown
+
+### 1. Initialization Phase
+*   **Hardware Handshake**: The `XRGeneralSettings` identifies the connected headset (Vive, Oculus, etc.) via the **OpenXR** or **Oculus Loader**.
+*   **Visual Padding**: To prevent "motion sickness" or "simulator sickness" during loading, the `FadeInOut` script starts the session with a full-screen alpha overlay (usually black).
+
+### 2. Immersive Entry
+*   **Asset Activation**: Terrain, trees (LowPolyNature/Fantasy Forest), and water shaders are rendered via the **URP (Universal Render Pipeline)**.
+*   **Fade-In Transition**: Based on the `delay` and `fadeInAtSeconds` parameters, the overlay smoothly disappears over the `fadeDuration`.
+
+### 3. Active Meditation
+*   **Locomotion**: The user can move through the forest using the `playercontroller.cs` logic or standard XR teleportation/smooth locomotion.
+*   **Dynamic Audio**: As the user approaches specific landmarks (like waterfalls), the `WaterfallAudio.cs` script manages the volume and 3D positioning of the sound source for maximum presence.
+
+### 4. Transition & Exit
+*   **Scheduled Fades**: The app can use the `fadeOutAtSeconds` list to create "resting" moments or scene transitions where the user's vision is temporarily occluded.
+*   **Graceful Termination**: The session concludes with a final fade-out before returning to a menu or closing, ensuring a "soft landing" for the user's nervous system.

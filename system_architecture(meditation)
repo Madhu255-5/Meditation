@@ -1,0 +1,85 @@
+# System Architecture: Meditation XR Application
+
+This document outlines the high-level architecture of the Meditation XR application built using Unity.
+
+---
+
+## 🏗️ Architecture Overview
+
+The application follows a standard **Component-Based Architecture** typical of Unity projects, utilizing the **Universal Render Pipeline (URP)** for optimized performance across VR and PC platforms.
+
+```mermaid
+graph TD
+    subgraph "Application Layer"
+        SceneMngr["Scene & State Management"]
+        InputHandler["Unity Input System"]
+    end
+
+    subgraph "Logic & Interaction"
+        XRInteract["XR Interaction Toolkit"]
+        PlayerCtrl["Player Controller / XR Rig"]
+        EnvironmentScripts["FadeInOut, WaterfallAudio"]
+    end
+
+    subgraph "Presentation Layer (URP)"
+        Skybox["Generic Skybox"]
+        Models["Low Poly & Forest Assets"]
+        Audio["Ambient Forest Audio"]
+    end
+
+    subgraph "Hardware Integration"
+        OpenXR["OpenXR / Oculus Loader"]
+        Headset["VR Headset (Meta Quest / PC)"]
+    end
+
+    Headset <--> OpenXR
+    OpenXR <--> XRInteract
+    InputHandler --> PlayerCtrl
+    PlayerCtrl --> SceneMngr
+    SceneMngr --> Presentation
+    EnvironmentScripts --> Presentation
+```
+
+---
+
+## 🛠️ Core Components
+
+### 1. Presentation Layer (Renderer)
+- **Engine**: Unity with **Universal Render Pipeline (URP)**.
+- **Visual Assets**: 
+    - `BOKI LowPolyNature`: Provides the low-poly aesthetic and environment.
+    - `Fantasy Forest Environment`: High-quality sample forest environment for immersive depth.
+- **Lighting & Post-Processing**: Optimized for XR via URP settings (`PC_RPAsset`, `Mobile_RPAsset`).
+
+### 2. Interaction & Input
+- **XR Stack**: 
+    - `com.unity.xr.management`: Handles cross-platform XR lifecycle.
+    - `com.unity.xr.openxr`: Ensures compatibility with modern headsets (Oculus, Index, etc.).
+- **Input System**: New Unity Input System (`com.unity.inputsystem`) for mapping VR controllers and mouse/keyboard for debugging.
+- **Controller**: `playercontroller.cs` (First-person locomotion) and XR Rig for VR interaction.
+
+### 3. Logic Layer (C# Scripts)
+- **Audio Logic**: `WaterfallAudio.cs` handles spatial audio triggers for immersion.
+- **UX Logic**: `FadeInOut.cs` manages transitions, essential for comfort in VR meditation.
+- **Movement**: `playercontroller.cs` provides mouse/keyboard movement for non-VR testing or standard PC interaction.
+
+### 4. Audio Architecture
+- **Environment Ambience**: `audiopapkin-forest-ambience-296528.mp3` used as background loops.
+- **Spatial Audio**: Selective Unity Audio Sources for natural elements (Waterfalls, Wind).
+
+---
+
+## 📂 Project Structure
+
+- **`Assets/XR`**: Configuration for XR plugins and loaders.
+- **`Assets/BOKI`**: Primary environment and utility scripts (Fade, Waterfall).
+- **`Assets/Fantasy Forest...`**: Additional environment assets for high-fidelity areas.
+- **`Packages`**: Dependency manifest (`com.unity.xr`, `com.unity.render-pipelines.universal`).
+
+---
+
+## 🚀 Build & Deployment
+- **Targets**: 
+    - **Standalone (Windows)**: Optimized for PCVR.
+    - **Android (Oculus)**: Target for Meta Quest headsets using the Oculus Plugin.
+- **Performance**: Managed via specialized URP renderers (`Mobile_Renderer.asset`) to maintain steady FPS in VR.
